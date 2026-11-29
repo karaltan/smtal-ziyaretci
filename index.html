@@ -163,8 +163,12 @@
             <label class="text-[14px] font-semibold text-on-surface" for="badgeNumber">Verilen Ziyaretçi Kart No <span class="text-[12px] font-normal text-on-surface-variant">(Opsiyonel)</span></label>
             <div class="relative flex items-center">
               <span class="material-symbols-outlined absolute left-4 text-on-surface-variant text-[22px] pointer-events-none">style</span>
-              <input class="w-full min-h-[52px] pl-12 pr-4 rounded-xl bg-surface-container-low text-on-surface text-[16px] placeholder:text-outline focus:outline-none focus:bg-surface-container transition-colors uppercase" id="badgeNumber" placeholder="Örn: Z-05" type="text">
+              <input class="w-full min-h-[52px] pl-12 pr-4 rounded-xl bg-surface-container-low text-on-surface text-[16px] placeholder:text-outline focus:outline-none focus:bg-surface-container transition-colors uppercase" id="badgeNumber" placeholder="Örn: Z-01" type="text">
             </div>
+            <p class="hidden text-[12px] font-semibold text-error flex items-center gap-1 mt-0.5" id="badgeWarning">
+              <span class="material-symbols-outlined text-[16px]">warning</span>
+              <span id="badgeWarningText"></span>
+            </p>
           </div>
 
           <button class="w-full min-h-[56px] mt-space-xs rounded-xl bg-secondary text-on-secondary text-[16px] font-semibold flex items-center justify-center gap-space-sm shadow-md active:scale-[0.98] transition-all disabled:opacity-60" id="submitBtn" type="submit">
@@ -176,7 +180,7 @@
 
       <!-- Bildirim Bandı -->
       <div class="hidden w-full rounded-xl bg-secondary-container text-on-secondary-container px-space-md py-space-sm flex items-center gap-space-sm shadow-sm" id="toastBanner">
-        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+        <span class="material-symbols-outlined text-[20px]" id="toastIcon" style="font-variation-settings: 'FILL' 1;">verified</span>
         <span class="text-[14px] font-semibold" id="toastMessage">Ziyaretçi kaydı başarıyla oluşturuldu.</span>
       </div>
 
@@ -204,12 +208,24 @@
   <script>
     (function () {
       // BURAYA GOOGLE APPS SCRIPT WEB UYGULAMASI URL'SİNİ YAPIŞTIRIN
-      const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyNsrCO_lLW8EoDhpy8fW5zJpqXvj41fUNU8bTx_UMiwsPh7-UiwKhlkFoR90HSBsjiTw/exec';
+      const SCRIPT_URL = 'BURAYA_APPS_SCRIPT_EXEC_LINKINI_YAPISTIRIN';
 
       const SHORT_MONTHS_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+      const DEFAULT_STAFF_FALLBACK = {
+        'Okul Yönetimi': ['Okul Müdürü', 'Müdür Başyardımcısı', 'Müdür Yardımcısı (Öğrenci İşleri)'],
+        'Bilişim Teknolojileri': ['Altan Karaalp (Bilişim Teknolojileri)', 'Bilişim Teknolojileri Zümresi'],
+        'Rehberlik & Destek': ['Rehberlik Servisi (PDR)', 'Muhasebe & İdari İşler'],
+        'Atölyeler': ['Robotik Kodlama Laboratuvarı']
+      };
+
+      let currentActiveVisitors = [];
 
       function haptic() {
         if (navigator.vibrate) navigator.vibrate(25);
+      }
+
+      function normalizeBadge(val) {
+        return String(val || '').trim().toUpperCase().replace(/\s+/g, '');
       }
 
       function updateClock() {
@@ -369,17 +385,50 @@
         if (!staffSearchWrapper.contains(e.target)) staffDropdownMenu.classList.add('hidden');
       });
 
+      // Ziyaretçi Kartı Anlık Çakışma Kontrolü
+      const badgeInput = document.getElementById('badgeNumber');
+      const badgeWarning = document.getElementById('badgeWarning');
+      const badgeWarningText = document.getElementById('badgeWarningText');
+
+      function findActiveBadgeHolder(badgeValue) {
+        const norm = normalizeBadge(badgeValue);
+        if (!norm || norm === '-') return null;
+        return currentActiveVisitors.find(function (v) {
+          return normalizeBadge(v.badge) === norm;
+        }) || null;
+      }
+
+      badgeInput.addEventListener('input', function () {
+        const holder = findActiveBadgeHolder(badgeInput.value);
+        if (holder) {
+          badgeWarningText.textContent = normalizeBadge(badgeInput.value) + ' kartı şu an ' + holder.name + ' üzerinde (çıkış yapılmamış)!';
+          badgeWarning.classList.remove('hidden');
+          badgeInput.classList.add('ring-2', 'ring-error');
+        } else {
+          badgeWarning.classList.add('hidden');
+          badgeInput.classList.remove('ring-2', 'ring-error');
+        }
+      });
+
       // Ziyaretçi Listesi & API İşlemleri
       const insideList = document.getElementById('insideList');
       const insideCountBadge = document.getElementById('insideCountBadge');
       const navInsideCount = document.getElementById('navInsideCount');
       const toastBanner = document.getElementById('toastBanner');
+      const toastIcon = document.getElementById('toastIcon');
       const toastMessage = document.getElementById('toastMessage');
 
-      function showToast(msg) {
+      function showToast(msg, isError) {
         toastMessage.textContent = msg;
+        if (isError) {
+          toastBanner.className = 'w-full rounded-xl bg-error-container text-on-error-container px-space-md py-space-sm flex items-center gap-space-sm shadow-sm';
+          toastIcon.textContent = 'error';
+        } else {
+          toastBanner.className = 'w-full rounded-xl bg-secondary-container text-on-secondary-container px-space-md py-space-sm flex items-center gap-space-sm shadow-sm';
+          toastIcon.textContent = 'verified';
+        }
         toastBanner.classList.remove('hidden');
-        setTimeout(function () { toastBanner.classList.add('hidden'); }, 3000);
+        setTimeout(function () { toastBanner.classList.add('hidden'); }, 4000);
       }
 
       function escapeHtml(text) {
@@ -389,17 +438,21 @@
       }
 
       function renderVisitors(visitors) {
-        const count = visitors ? visitors.length : 0;
+        currentActiveVisitors = visitors || [];
+        const count = currentActiveVisitors.length;
         insideCountBadge.textContent = count + ' Kişi';
         navInsideCount.textContent = count;
         insideList.innerHTML = '';
+
+        // Mevcut girilmiş kart numarası varsa uyarısını yeniden değerlendir
+        badgeInput.dispatchEvent(new Event('input'));
 
         if (count === 0) {
           insideList.innerHTML = '<div class="text-center py-6 text-on-surface-variant text-[14px]">Şu an içeride kayıtlı ziyaretçi bulunmuyor.</div>';
           return;
         }
 
-        visitors.forEach(function (v) {
+        currentActiveVisitors.forEach(function (v) {
           const row = document.createElement('div');
           row.className = 'w-full p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs';
           const badgeHtml = v.badge && v.badge !== '-'
@@ -444,7 +497,7 @@
             } catch (err) {
               btn.disabled = false;
               icon.textContent = 'logout';
-              showToast('Bağlantı hatası oluştu.');
+              showToast('Bağlantı hatası oluştu.', true);
             }
           });
           insideList.appendChild(row);
@@ -455,25 +508,31 @@
         const refreshIcon = document.getElementById('refreshIcon');
         refreshIcon.classList.add('animate-spin');
         try {
+          if (!SCRIPT_URL || SCRIPT_URL.includes('BURAYA_')) {
+            setStaffData(DEFAULT_STAFF_FALLBACK);
+            return;
+          }
           const res = await fetch(SCRIPT_URL + '?action=init');
           const data = await res.json();
           if (data.status === 'success') {
-            localStorage.setItem('smtal_staff_cache', JSON.stringify(data.staffList));
-            localStorage.setItem('smtal_visitors_cache', JSON.stringify(data.visitors));
-            setStaffData(data.staffList);
-            renderVisitors(data.visitors);
+            const staffToUse = (data.staffList && Object.keys(data.staffList).length > 0)
+              ? data.staffList
+              : DEFAULT_STAFF_FALLBACK;
+            localStorage.setItem('smtal_staff_cache', JSON.stringify(staffToUse));
+            localStorage.setItem('smtal_visitors_cache', JSON.stringify(data.visitors || []));
+            setStaffData(staffToUse);
+            renderVisitors(data.visitors || []);
           }
         } catch (err) {
-          console.error(err);
+          if (flatStaffList.length === 0) setStaffData(DEFAULT_STAFF_FALLBACK);
         } finally {
           refreshIcon.classList.remove('animate-spin');
         }
       }
 
-      // Önbellekten anında açılış
       const cachedStaff = localStorage.getItem('smtal_staff_cache');
       const cachedVisitors = localStorage.getItem('smtal_visitors_cache');
-      if (cachedStaff) setStaffData(JSON.parse(cachedStaff));
+      setStaffData(cachedStaff ? JSON.parse(cachedStaff) : DEFAULT_STAFF_FALLBACK);
       if (cachedVisitors) renderVisitors(JSON.parse(cachedVisitors));
 
       document.getElementById('refreshBtn').addEventListener('click', function () {
@@ -491,12 +550,19 @@
         haptic();
         const nameInput = document.getElementById('visitorName');
         const phoneInput = document.getElementById('visitorPhone');
-        const badgeInput = document.getElementById('badgeNumber');
 
         if (!selectedDeptHidden.value) {
           staffSearchInput.focus();
           staffDropdownMenu.classList.remove('hidden');
-          showToast('Lütfen listeden kişi veya birim seçin.');
+          showToast('Lütfen listeden kişi veya birim seçin.', true);
+          return;
+        }
+
+        // Kart çakışması varsa kaydı durdur
+        const activeHolder = findActiveBadgeHolder(badgeInput.value);
+        if (activeHolder) {
+          badgeInput.focus();
+          showToast(normalizeBadge(badgeInput.value) + ' kartı şu an ' + activeHolder.name + ' üzerinde! Önce çıkış yapılmalı.', true);
           return;
         }
 
@@ -505,7 +571,7 @@
           phone: phoneInput.value.trim(),
           department: selectedDeptHidden.value,
           reason: selectedReason,
-          badge: badgeInput.value.trim().toUpperCase()
+          badge: normalizeBadge(badgeInput.value)
         };
 
         submitBtn.disabled = true;
@@ -528,9 +594,13 @@
             clearStaffBtn.classList.add('hidden');
             dropdownChevron.classList.remove('hidden');
             badgeInput.value = '';
+            badgeWarning.classList.add('hidden');
+            badgeInput.classList.remove('ring-2', 'ring-error');
+          } else {
+            showToast(data.message || 'Kayıt yapılamadı.', true);
           }
         } catch (err) {
-          showToast('Kayıt sırasında bağlantı hatası.');
+          showToast('Kayıt sırasında bağlantı hatası.', true);
         } finally {
           submitBtn.disabled = false;
           submitBtnText.textContent = 'Girişi Kaydet';
