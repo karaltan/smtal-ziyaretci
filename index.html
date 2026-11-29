@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" name="viewport">
+  <title>SMTAL Ziyaretçi Kayıt</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet">
+  <style>
+    @layer base {
+      html, body { width: 100vw; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+      body { overscroll-behavior: none; min-height: 100dvh; user-select: none; }
+      input { user-select: text; }
+      .pb-safe { padding-bottom: env(safe-area-inset-bottom, 16px); }
+      .pt-safe { padding-top: env(safe-area-inset-top, 0px); }
+    }
+    ::-webkit-scrollbar { display: none; }
+  </style>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script id="tailwind-config">
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            "surface-variant": "#dfe3e7",
+            "on-primary": "#ffffff",
+            "surface-container": "#eaeef2",
+            "error": "#ba1a1a",
+            "outline": "#757682",
+            "secondary-container": "#6cf8bb",
+            "primary-fixed": "#dce1ff",
+            "on-secondary-container": "#00714d",
+            "on-primary-fixed": "#00164e",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "secondary": "#006c49",
+            "error-container": "#ffdad6",
+            "surface-container-low": "#f0f4f8",
+            "on-surface": "#171c1f",
+            "primary-container": "#1e3a8a",
+            "primary": "#00236f",
+            "on-surface-variant": "#444651",
+            "on-secondary": "#ffffff"
+          },
+          borderRadius: { DEFAULT: "0.25rem", lg: "0.5rem", xl: "0.75rem", full: "9999px" },
+          spacing: { "space-md": "1rem", "space-lg": "1.5rem", "space-sm": "0.5rem", "space-xs": "0.25rem" },
+          fontFamily: { sans: ["Inter", "sans-serif"] }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-surface-container-low font-sans flex flex-col">
+  <header class="fixed top-0 w-full z-50 bg-primary-container pt-safe shadow-md">
+    <div class="h-28 flex flex-col justify-between max-w-xl mx-auto w-full">
+      <div class="h-16 px-space-md flex items-center justify-between gap-space-sm">
+        <div class="flex items-center gap-space-sm min-w-0">
+          <span class="material-symbols-outlined text-on-primary text-[24px] shrink-0">verified_user</span>
+          <h1 class="text-[16px] font-semibold text-on-primary truncate">SMTAL Ziyaretçi Kayıt</h1>
+        </div>
+        <div class="flex items-center gap-space-sm shrink-0">
+          <div id="liveClock" class="px-space-sm py-space-xs rounded-full bg-primary text-on-primary text-[11px] font-medium whitespace-nowrap">--:-- • --</div>
+          <button id="refreshBtn" type="button" class="w-8 h-8 rounded-full bg-primary flex items-center justify-center active:scale-90 transition-transform">
+            <span id="refreshIcon" class="material-symbols-outlined text-on-primary text-[18px]">sync</span>
+          </button>
+        </div>
+      </div>
+      <nav class="h-12 px-space-md pb-space-sm flex items-center">
+        <div class="w-full h-full p-space-xs rounded-xl bg-surface-container flex items-center gap-space-xs">
+          <button id="tabEntry" type="button" class="flex-1 min-h-[36px] h-full rounded-lg flex items-center justify-center text-[14px] font-semibold bg-surface-container-lowest text-primary shadow-sm transition-all">
+            Yeni Giriş
+          </button>
+          <button id="tabInside" type="button" class="flex-1 min-h-[36px] h-full rounded-lg flex items-center justify-center gap-space-xs text-[12px] font-semibold text-on-surface-variant transition-all">
+            <span>İçerdekiler</span>
+            <span id="navInsideCount" class="px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-[11px]">0</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex flex-col relative w-full max-w-xl mx-auto px-space-md pt-28 pb-safe bg-surface-container-low">
+    <div class="flex flex-col w-full gap-space-md py-space-md">
+
+      <!-- Yeni Giriş Formu -->
+      <section id="entrySection" class="w-full bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-space-sm">
+            <div class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed">
+              <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">person_add</span>
+            </div>
+            <div class="flex flex-col">
+              <h2 class="text-[18px] font-semibold text-on-surface">Yeni Ziyaretçi Girişi</h2>
+              <p class="text-[13px] text-on-surface-variant">Hızlı kayıt ve kart teslimi</p>
+            </div>
+          </div>
+          <span class="px-space-sm py-space-xs rounded-full bg-secondary-container text-on-secondary-container text-[11px] font-semibold">Çevrimiçi</span>
+        </div>
+
+        <form class="flex flex-col gap-space-md" id="visitorForm">
+          <div class="flex flex-col gap-space-xs">
+            <label class="text-[14px] font-semibold text-on-surface" for="visitorName">Ad Soyad</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-4 text-on-surface-variant text-[22px] pointer-events-none">person</span>
+              <input class="w-full min-h-[52px] pl-12 pr-4 rounded-xl bg-surface-container-low text-on-surface text-[16px] placeholder:text-outline focus:outline-none focus:bg-surface-container transition-colors" id="visitorName" placeholder="Örn: Mehmet Demir" required type="text">
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-space-xs">
+            <label class="text-[14px] font-semibold text-on-surface" for="visitorPhone">T.C. Kimlik No / Telefon</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-4 text-on-surface-variant text-[22px] pointer-events-none">badge</span>
+              <input class="w-full min-h-[52px] pl-12 pr-4 rounded-xl bg-surface-container-low text-on-surface text-[16px] placeholder:text-outline focus:outline-none focus:bg-surface-container transition-colors tabular-nums" id="visitorPhone" inputmode="numeric" placeholder="05XX XXX XX XX veya T.C." required type="tel">
+            </div>
+          </div>
+
+          <!-- Aranabilir Personel Seçici -->
+          <div class="flex flex-col gap-space-xs relative" id="staffSearchWrapper">
+            <label class="text-[14px] font-semibold text-on-surface" for="staffSearchInput">Ziyaret Edilecek Kişi / Birim</label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-4 text-on-surface-variant text-[22px] pointer-events-none">search</span>
+              <input
+                autocomplete="off"
+                class="w-full min-h-[52px] pl-12 pr-12 rounded-xl bg-surface-container-low text-on-surface text-[16px] placeholder:text-outline focus:outline-none focus:ring-2 focus:ring-primary/30 focus:bg-surface-container transition-all"
+                id="staffSearchInput"
+                placeholder="İsim veya birim yazarak arayın..."
+                type="text"
+              >
+              <input id="selectedDepartmentValue" type="hidden">
+              <button class="hidden absolute right-3 w-8 h-8 rounded-full bg-surface-variant text-on-surface-variant flex items-center justify-center" id="clearStaffBtn" type="button">
+                <span class="material-symbols-outlined text-[18px]">close</span>
+              </button>
+              <div class="absolute right-4 pointer-events-none flex items-center text-on-surface-variant" id="dropdownChevron">
+                <span class="material-symbols-outlined text-[22px]">expand_more</span>
+              </div>
+            </div>
+            <div class="hidden absolute left-0 right-0 top-[82px] z-40 max-h-60 overflow-y-auto rounded-xl bg-surface-container-lowest shadow-xl border border-surface-variant divide-y divide-surface-container" id="staffDropdownMenu"></div>
+          </div>
+
+          <div class="flex flex-col gap-space-xs">
+            <span class="text-[14px] font-semibold text-on-surface">Ziyaret Nedeni</span>
+            <div class="flex flex-wrap gap-space-sm" id="reasonChips">
+              <button class="reason-chip min-h-[42px] px-space-md rounded-full bg-primary text-on-primary text-[13px] font-semibold flex items-center gap-1 transition-all" data-reason="Veli Görüşmesi" type="button">
+                <span class="material-symbols-outlined text-[17px]" style="font-variation-settings: 'FILL' 1;">check</span>
+                <span>Veli Görüşmesi</span>
+              </button>
+              <button class="reason-chip min-h-[42px] px-space-md rounded-full bg-surface-container-low text-on-surface-variant text-[13px] font-semibold flex items-center gap-1 transition-all" data-reason="Veli Toplantısı" type="button">
+                <span>Veli Toplantısı</span>
+              </button>
+              <button class="reason-chip min-h-[42px] px-space-md rounded-full bg-surface-container-low text-on-surface-variant text-[13px] font-semibold flex items-center gap-1 transition-all" data-reason="Resmi Kurum" type="button">
+                <span>Resmi Kurum</span>
+              </button>
+              <button class="reason-chip min-h-[42px] px-space-md rounded-full bg-surface-container-low text-on-surface-variant text-[13px] font-semibold flex items-center gap-1 transition-all" data-reason="Kargo / Teslimat" type="button">
+                <span>Kargo / Teslimat</span>
+              </button>
+              <button class="reason-chip min-h-[42px] px-space-md rounded-full bg-surface-container-low text-on-surface-variant text-[13px] font-semibold flex items-center gap-1 transition-all" data-reason="Diğer" type="button">
+                <span>Diğer</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-space-xs">
+            <label class="text-[14px] font-semibold text-on-surface" for="badgeNumber">Verilen Ziyaretçi Kart No <span class="text-[12px] font-normal text-on-surface-variant">(Opsiyonel)</span></label>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined absolute left-4 text-on-surface-variant text-[22px] pointer-events-none">style</span>
+              <input class="w-full min-h-[52px] pl-12 pr-4 rounded-xl bg-surface-container-low text-on-surface text-[16px] placeholder:text-outline focus:outline-none focus:bg-surface-container transition-colors uppercase" id="badgeNumber" placeholder="Örn: Z-05" type="text">
+            </div>
+          </div>
+
+          <button class="w-full min-h-[56px] mt-space-xs rounded-xl bg-secondary text-on-secondary text-[16px] font-semibold flex items-center justify-center gap-space-sm shadow-md active:scale-[0.98] transition-all disabled:opacity-60" id="submitBtn" type="submit">
+            <span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+            <span id="submitBtnText">Girişi Kaydet</span>
+          </button>
+        </form>
+      </section>
+
+      <!-- Bildirim Bandı -->
+      <div class="hidden w-full rounded-xl bg-secondary-container text-on-secondary-container px-space-md py-space-sm flex items-center gap-space-sm shadow-sm" id="toastBanner">
+        <span class="material-symbols-outlined text-[20px]" style="font-variation-settings: 'FILL' 1;">verified</span>
+        <span class="text-[14px] font-semibold" id="toastMessage">Ziyaretçi kaydı başarıyla oluşturuldu.</span>
+      </div>
+
+      <!-- İçerdekiler Listesi -->
+      <section id="insideSection" class="w-full bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+        <div class="flex items-center justify-between gap-space-sm">
+          <div class="flex items-center gap-space-sm min-w-0">
+            <span class="material-symbols-outlined text-primary text-[22px] shrink-0" style="font-variation-settings: 'FILL' 1;">groups</span>
+            <div class="flex flex-col min-w-0">
+              <h3 class="text-[16px] font-semibold text-on-surface truncate">Şu An İçeridekiler</h3>
+              <span id="insideSectionDateTime" class="text-[11px] font-medium text-on-surface-variant tabular-nums">-- --- ---- • --:--</span>
+            </div>
+          </div>
+          <span class="px-space-sm py-space-xs rounded-full bg-primary-fixed text-on-primary-fixed text-[12px] font-semibold tabular-nums shrink-0" id="insideCountBadge">0 Kişi</span>
+        </div>
+
+        <div class="flex flex-col gap-space-sm" id="insideList">
+          <div class="text-center py-6 text-on-surface-variant text-[14px]">Veriler senkronize ediliyor...</div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      // BURAYA GOOGLE APPS SCRIPT WEB UYGULAMASI URL'SİNİ YAPIŞTIRIN
+      const SCRIPT_URL = 'https://script.googleusercontent.com/macros/echo?user_content_key=AUkAhnRXeW_5smVIqGmLFpidPqNLUsWeybF401maJjnPuTVhGGvpMuGIYBI-c2e3_6DvmghswOXAVjkVMIO0fqI-YfIgzXMRKTcK74KFYNEMg8qyLPRDwWOTbrYP9bI1hRz3zBMBbJ-OilprgTllLbFJnLWoSq1Phl4dARJXDr_qFVwcgUbGgwB-LXamh5NvTEkqixSQ0DG9f-JG5S0jcD8JeFMoxX3pXLyO2PNHBPXheo2oYtZ_HrftmXmSss4tyjlN7iCHbdD4jxXJKvVrZCrXnACaAR8QTg&lib=MjzMoz9iXjVoGWeNhpe8jJu0UCUXJkrkS';
+
+      const SHORT_MONTHS_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+
+      function haptic() {
+        if (navigator.vibrate) navigator.vibrate(25);
+      }
+
+      function updateClock() {
+        const now = new Date();
+        const hh = String(now.getHours()).padStart(2, '0');
+        const mm = String(now.getMinutes()).padStart(2, '0');
+        const shortDate = now.getDate() + ' ' + SHORT_MONTHS_TR[now.getMonth()];
+        const fullDate = shortDate + ' ' + now.getFullYear();
+        document.getElementById('liveClock').textContent = hh + ':' + mm + ' • ' + shortDate;
+        document.getElementById('insideSectionDateTime').textContent = fullDate + ' • ' + hh + ':' + mm;
+      }
+      updateClock();
+      setInterval(updateClock, 15000);
+
+      // Sekme Geçişleri
+      const tabEntry = document.getElementById('tabEntry');
+      const tabInside = document.getElementById('tabInside');
+      const entrySection = document.getElementById('entrySection');
+      const insideSection = document.getElementById('insideSection');
+
+      tabEntry.addEventListener('click', function () {
+        haptic();
+        tabEntry.className = 'flex-1 min-h-[36px] h-full rounded-lg flex items-center justify-center text-[14px] font-semibold bg-surface-container-lowest text-primary shadow-sm transition-all';
+        tabInside.className = 'flex-1 min-h-[36px] h-full rounded-lg flex items-center justify-center gap-space-xs text-[12px] font-semibold text-on-surface-variant transition-all';
+        entrySection.classList.remove('hidden');
+      });
+
+      tabInside.addEventListener('click', function () {
+        haptic();
+        tabInside.className = 'flex-1 min-h-[36px] h-full rounded-lg flex items-center justify-center gap-space-xs text-[14px] font-semibold bg-surface-container-lowest text-primary shadow-sm transition-all';
+        tabEntry.className = 'flex-1 min-h-[36px] h-full rounded-lg flex items-center justify-center text-[12px] font-semibold text-on-surface-variant transition-all';
+        entrySection.classList.add('hidden');
+        insideSection.scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // Ziyaret Nedeni Seçimi
+      let selectedReason = 'Veli Görüşmesi';
+      const reasonChips = document.querySelectorAll('.reason-chip');
+      reasonChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          haptic();
+          reasonChips.forEach(function (c) {
+            c.classList.remove('bg-primary', 'text-on-primary');
+            c.classList.add('bg-surface-container-low', 'text-on-surface-variant');
+            const icon = c.querySelector('.material-symbols-outlined');
+            if (icon) icon.remove();
+          });
+          selectedReason = chip.getAttribute('data-reason');
+          chip.classList.remove('bg-surface-container-low', 'text-on-surface-variant');
+          chip.classList.add('bg-primary', 'text-on-primary');
+          const checkIcon = document.createElement('span');
+          checkIcon.className = 'material-symbols-outlined text-[17px]';
+          checkIcon.style.fontVariationSettings = "'FILL' 1";
+          checkIcon.textContent = 'check';
+          chip.insertBefore(checkIcon, chip.firstChild);
+        });
+      });
+
+      // Aranabilir Personel Listesi
+      let flatStaffList = [];
+      const staffSearchWrapper = document.getElementById('staffSearchWrapper');
+      const staffSearchInput = document.getElementById('staffSearchInput');
+      const selectedDeptHidden = document.getElementById('selectedDepartmentValue');
+      const staffDropdownMenu = document.getElementById('staffDropdownMenu');
+      const clearStaffBtn = document.getElementById('clearStaffBtn');
+      const dropdownChevron = document.getElementById('dropdownChevron');
+
+      function setStaffData(groupedStaff) {
+        flatStaffList = [];
+        Object.keys(groupedStaff || {}).forEach(function (cat) {
+          groupedStaff[cat].forEach(function (person) {
+            flatStaffList.push({ category: cat, name: person });
+          });
+        });
+        renderDropdownList('');
+      }
+
+      function highlightMatch(text, query) {
+        if (!query) return escapeHtml(text);
+        const idx = text.toLocaleLowerCase('tr-TR').indexOf(query.toLocaleLowerCase('tr-TR'));
+        if (idx === -1) return escapeHtml(text);
+        return escapeHtml(text.slice(0, idx)) +
+          '<strong class="text-primary bg-primary-fixed/60 px-0.5 rounded">' + escapeHtml(text.slice(idx, idx + query.length)) + '</strong>' +
+          escapeHtml(text.slice(idx + query.length));
+      }
+
+      function renderDropdownList(filterText) {
+        const query = filterText.toLocaleLowerCase('tr-TR').trim();
+        staffDropdownMenu.innerHTML = '';
+
+        const filtered = flatStaffList.filter(function (item) {
+          return !query || item.name.toLocaleLowerCase('tr-TR').includes(query) || item.category.toLocaleLowerCase('tr-TR').includes(query);
+        });
+
+        if (filtered.length === 0) {
+          staffDropdownMenu.innerHTML = '<div class="p-space-md text-center text-on-surface-variant text-[13px]">Eşleşen kişi veya birim bulunamadı.</div>';
+          return;
+        }
+
+        const grouped = {};
+        filtered.forEach(function (item) {
+          if (!grouped[item.category]) grouped[item.category] = [];
+          grouped[item.category].push(item.name);
+        });
+
+        Object.keys(grouped).forEach(function (cat) {
+          const groupDiv = document.createElement('div');
+          const header = document.createElement('div');
+          header.className = 'px-space-md py-1.5 bg-surface-container-low text-on-surface-variant text-[11px] font-semibold uppercase tracking-wider sticky top-0';
+          header.innerHTML = highlightMatch(cat, filterText.trim());
+          groupDiv.appendChild(header);
+
+          grouped[cat].forEach(function (personName) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'w-full text-left px-space-md py-3 active:bg-primary-fixed flex items-center justify-between gap-2';
+            btn.innerHTML = '<span class="text-[15px] text-on-surface">' + highlightMatch(personName, filterText.trim()) + '</span>';
+
+            btn.addEventListener('click', function () {
+              haptic();
+              staffSearchInput.value = personName;
+              selectedDeptHidden.value = personName;
+              staffDropdownMenu.classList.add('hidden');
+              clearStaffBtn.classList.remove('hidden');
+              dropdownChevron.classList.add('hidden');
+            });
+            groupDiv.appendChild(btn);
+          });
+          staffDropdownMenu.appendChild(groupDiv);
+        });
+      }
+
+      staffSearchInput.addEventListener('focus', function () {
+        renderDropdownList(selectedDeptHidden.value ? '' : staffSearchInput.value);
+        staffDropdownMenu.classList.remove('hidden');
+      });
+
+      staffSearchInput.addEventListener('input', function () {
+        selectedDeptHidden.value = '';
+        clearStaffBtn.classList.toggle('hidden', staffSearchInput.value.trim().length === 0);
+        dropdownChevron.classList.toggle('hidden', staffSearchInput.value.trim().length > 0);
+        renderDropdownList(staffSearchInput.value);
+        staffDropdownMenu.classList.remove('hidden');
+      });
+
+      clearStaffBtn.addEventListener('click', function () {
+        staffSearchInput.value = '';
+        selectedDeptHidden.value = '';
+        clearStaffBtn.classList.add('hidden');
+        dropdownChevron.classList.remove('hidden');
+        renderDropdownList('');
+        staffDropdownMenu.classList.remove('hidden');
+        staffSearchInput.focus();
+      });
+
+      document.addEventListener('click', function (e) {
+        if (!staffSearchWrapper.contains(e.target)) staffDropdownMenu.classList.add('hidden');
+      });
+
+      // Ziyaretçi Listesi & API İşlemleri
+      const insideList = document.getElementById('insideList');
+      const insideCountBadge = document.getElementById('insideCountBadge');
+      const navInsideCount = document.getElementById('navInsideCount');
+      const toastBanner = document.getElementById('toastBanner');
+      const toastMessage = document.getElementById('toastMessage');
+
+      function showToast(msg) {
+        toastMessage.textContent = msg;
+        toastBanner.classList.remove('hidden');
+        setTimeout(function () { toastBanner.classList.add('hidden'); }, 3000);
+      }
+
+      function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text || '';
+        return div.innerHTML;
+      }
+
+      function renderVisitors(visitors) {
+        const count = visitors ? visitors.length : 0;
+        insideCountBadge.textContent = count + ' Kişi';
+        navInsideCount.textContent = count;
+        insideList.innerHTML = '';
+
+        if (count === 0) {
+          insideList.innerHTML = '<div class="text-center py-6 text-on-surface-variant text-[14px]">Şu an içeride kayıtlı ziyaretçi bulunmuyor.</div>';
+          return;
+        }
+
+        visitors.forEach(function (v) {
+          const row = document.createElement('div');
+          row.className = 'w-full p-space-md rounded-xl bg-surface-container-low flex flex-col gap-space-xs';
+          const badgeHtml = v.badge && v.badge !== '-'
+            ? '<span class="px-1.5 py-0.5 rounded bg-primary-fixed text-on-primary-fixed text-[11px] font-semibold shrink-0">Kart: ' + escapeHtml(v.badge) + '</span>'
+            : '';
+
+          row.innerHTML =
+            '<div class="flex items-start justify-between gap-space-sm">' +
+              '<div class="flex flex-col min-w-0">' +
+                '<span class="text-[16px] font-semibold text-on-surface truncate">' + escapeHtml(v.name) + '</span>' +
+                '<div class="flex items-center gap-1 mt-0.5 text-on-surface-variant text-[11px] font-medium tabular-nums">' +
+                  '<span class="material-symbols-outlined text-[14px] text-primary">schedule</span>' +
+                  '<span>' + escapeHtml(v.entryDateTime || '') + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<button type="button" class="checkout-btn shrink-0 w-10 h-10 rounded-lg bg-error-container text-on-error-container flex items-center justify-center active:scale-90 transition-all">' +
+                '<span class="material-symbols-outlined text-[18px]">logout</span>' +
+              '</button>' +
+            '</div>' +
+            '<div class="flex items-center justify-between gap-space-xs pt-1.5 border-t border-surface-variant/60">' +
+              '<span class="text-on-surface-variant text-[13px] truncate">' + escapeHtml(v.department) + '</span>' +
+              badgeHtml +
+            '</div>';
+
+          row.querySelector('.checkout-btn').addEventListener('click', async function () {
+            haptic();
+            const btn = this;
+            const icon = btn.querySelector('.material-symbols-outlined');
+            btn.disabled = true;
+            icon.textContent = 'hourglass_empty';
+            try {
+              const res = await fetch(SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'checkout', recordId: v.id })
+              });
+              const data = await res.json();
+              if (data.status === 'success') {
+                localStorage.setItem('smtal_visitors_cache', JSON.stringify(data.visitors));
+                renderVisitors(data.visitors);
+                showToast(v.name + ' çıkış yaptı.');
+              }
+            } catch (err) {
+              btn.disabled = false;
+              icon.textContent = 'logout';
+              showToast('Bağlantı hatası oluştu.');
+            }
+          });
+          insideList.appendChild(row);
+        });
+      }
+
+      async function syncAllData() {
+        const refreshIcon = document.getElementById('refreshIcon');
+        refreshIcon.classList.add('animate-spin');
+        try {
+          const res = await fetch(SCRIPT_URL + '?action=init');
+          const data = await res.json();
+          if (data.status === 'success') {
+            localStorage.setItem('smtal_staff_cache', JSON.stringify(data.staffList));
+            localStorage.setItem('smtal_visitors_cache', JSON.stringify(data.visitors));
+            setStaffData(data.staffList);
+            renderVisitors(data.visitors);
+          }
+        } catch (err) {
+          console.error(err);
+        } finally {
+          refreshIcon.classList.remove('animate-spin');
+        }
+      }
+
+      // Önbellekten anında açılış
+      const cachedStaff = localStorage.getItem('smtal_staff_cache');
+      const cachedVisitors = localStorage.getItem('smtal_visitors_cache');
+      if (cachedStaff) setStaffData(JSON.parse(cachedStaff));
+      if (cachedVisitors) renderVisitors(JSON.parse(cachedVisitors));
+
+      document.getElementById('refreshBtn').addEventListener('click', function () {
+        haptic();
+        syncAllData();
+      });
+
+      // Yeni Kayıt Gönderme
+      const form = document.getElementById('visitorForm');
+      const submitBtn = document.getElementById('submitBtn');
+      const submitBtnText = document.getElementById('submitBtnText');
+
+      form.addEventListener('submit', async function (e) {
+        e.preventDefault();
+        haptic();
+        const nameInput = document.getElementById('visitorName');
+        const phoneInput = document.getElementById('visitorPhone');
+        const badgeInput = document.getElementById('badgeNumber');
+
+        if (!selectedDeptHidden.value) {
+          staffSearchInput.focus();
+          staffDropdownMenu.classList.remove('hidden');
+          showToast('Lütfen listeden kişi veya birim seçin.');
+          return;
+        }
+
+        const payload = {
+          name: nameInput.value.trim(),
+          phone: phoneInput.value.trim(),
+          department: selectedDeptHidden.value,
+          reason: selectedReason,
+          badge: badgeInput.value.trim().toUpperCase()
+        };
+
+        submitBtn.disabled = true;
+        submitBtnText.textContent = 'Kaydediliyor...';
+
+        try {
+          const res = await fetch(SCRIPT_URL, {
+            method: 'POST',
+            body: JSON.stringify({ action: 'add', payload: payload })
+          });
+          const data = await res.json();
+          if (data.status === 'success') {
+            localStorage.setItem('smtal_visitors_cache', JSON.stringify(data.visitors));
+            renderVisitors(data.visitors);
+            showToast(payload.name + ' kaydedildi.');
+            nameInput.value = '';
+            phoneInput.value = '';
+            staffSearchInput.value = '';
+            selectedDeptHidden.value = '';
+            clearStaffBtn.classList.add('hidden');
+            dropdownChevron.classList.remove('hidden');
+            badgeInput.value = '';
+          }
+        } catch (err) {
+          showToast('Kayıt sırasında bağlantı hatası.');
+        } finally {
+          submitBtn.disabled = false;
+          submitBtnText.textContent = 'Girişi Kaydet';
+        }
+      });
+
+      syncAllData();
+    })();
+  </script>
+</body>
+</html>
